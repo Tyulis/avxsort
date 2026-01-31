@@ -29,7 +29,7 @@ namespace avxsort::sse {
         // right : 1  3  5  7 -> 3  2  7  6
         __m128_pair<PairLayout::direct> direct = transition<PairLayout::direct> (data);
         __m128 swapped_left   = _mm_shuffle_ps(direct.left, direct.right, 0b01000100);
-        __m128 swapped_right  = _mm_shuffle_ps(direct.left, direct.right, 0b11101110);
+        __m128 swapped_right  = _mm_shuffle_ps(direct.left, direct.right, 0b10111011);
         return {swapped_left, swapped_right};
     }
 

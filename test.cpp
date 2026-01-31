@@ -113,11 +113,13 @@ template <size_t length> void benchmark() {
 
 int main() {
     if constexpr (BENCHMARK) {
+        benchmark<4>();
         benchmark<8>();
         benchmark<16>();
         benchmark<32>();
         benchmark<64>();
     } else {
+        test<4>();
         test<8>();
         test<16>();
         test<32>();
