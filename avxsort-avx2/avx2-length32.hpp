@@ -10,6 +10,12 @@ namespace avxsort::avx2 {
         return comp16(comp16_input, permutations);
     }
 
+    inline __m256_quad<QuadLayout::any2> comp32(__m256_quad<QuadLayout::direct> comp32_input, const AVXSortPermutations& permutations) {
+        __m256_quad<QuadLayout::direct> comp32_result = level_minmax(comp32_input);
+        return {comp16(comp32_result.pair1, permutations),
+                comp16(comp32_result.pair2, permutations)};
+    }
+
     inline __m256_quad<QuadLayout::any2> block32(__m256_quad<QuadLayout::any2> input, const AVXSortPermutations& permutations) {
         __m256_quad<QuadLayout::merge32> merge_input  = transition<QuadLayout::merge32> (input, permutations);
         __m256_quad<QuadLayout::merge32> merge_result = level_minmax(merge_input);

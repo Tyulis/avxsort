@@ -9,4 +9,7 @@ namespace avxsort::avx2 {
 
     void sort(std::array<float, 32>& values, const AVXSortPermutations& permutations);
     void sort(std::array<float, 32>& values);
+
+    void sort(std::array<float, 64>& values, const AVXSortPermutations& permutations);
+    void sort(std::array<float, 64>& values);
 }

@@ -146,11 +146,6 @@ namespace avxsort::avx2 {
 
     template <QuadLayout to, QuadLayout from> __m256_quad<to> transition(__m256_quad<from> data, const AVXSortPermutations& permutations);
 
-    template<> inline __m256_quad<QuadLayout::merge32> transition(__m256_quad<QuadLayout::any2> data, const AVXSortPermutations& permutations) {
-        return {transition<PairLayout::direct>  (data.pair1, permutations),
-                transition<PairLayout::reverse> (data.pair2, permutations)};
-    }
-
     template<> inline __m256_quad<QuadLayout::any2> transition(__m256_quad<QuadLayout::direct> data, const AVXSortPermutations& permutations) {
         return {transition<PairLayout::any2>(data.pair1, permutations),
                 transition<PairLayout::any2>(data.pair2, permutations)};
@@ -159,5 +154,40 @@ namespace avxsort::avx2 {
     template<> inline __m256_quad<QuadLayout::direct> transition(__m256_quad<QuadLayout::any2> data, const AVXSortPermutations& permutations) {
         return {transition<PairLayout::direct>(data.pair1, permutations),
                 transition<PairLayout::direct>(data.pair2, permutations)};
+    }
+
+    template<> inline __m256_quad<QuadLayout::direct> transition(__m256_quad<QuadLayout::reverse> data, const AVXSortPermutations& permutations) {
+        return {transition<PairLayout::direct>(data.pair1, permutations),
+                transition<PairLayout::direct>(data.pair2, permutations)};
+    }
+
+    template<> inline __m256_quad<QuadLayout::reverse> transition(__m256_quad<QuadLayout::any2> data, const AVXSortPermutations& permutations) {
+        return {transition<PairLayout::reverse>(data.pair2, permutations),
+                transition<PairLayout::reverse>(data.pair1, permutations)};
+    }
+
+    template<> inline __m256_quad<QuadLayout::merge32> transition(__m256_quad<QuadLayout::any2> data, const AVXSortPermutations& permutations) {
+        return {transition<PairLayout::direct>  (data.pair1, permutations),
+            transition<PairLayout::reverse> (data.pair2, permutations)};
+    }
+
+
+    // -------- Octo transitions
+
+    template <OctoLayout to, OctoLayout from> __m256_octo<to> transition(__m256_octo<from> data, const AVXSortPermutations& permutations);
+
+    template<> inline __m256_octo<OctoLayout::any2> transition(__m256_octo<OctoLayout::direct> data, const AVXSortPermutations& permutations) {
+        return {transition<QuadLayout::any2>(data.quad1, permutations),
+                transition<QuadLayout::any2>(data.quad2, permutations)};
+    }
+
+    template<> inline __m256_octo<OctoLayout::direct> transition(__m256_octo<OctoLayout::any2> data, const AVXSortPermutations& permutations) {
+        return {transition<QuadLayout::direct>(data.quad1, permutations),
+                transition<QuadLayout::direct>(data.quad2, permutations)};
+    }
+
+    template<> inline __m256_octo<OctoLayout::merge64> transition(__m256_octo<OctoLayout::any2> data, const AVXSortPermutations& permutations) {
+        return {transition<QuadLayout::direct> (data.quad1, permutations),
+                transition<QuadLayout::reverse>(data.quad2, permutations)};
     }
 }

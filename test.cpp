@@ -49,6 +49,13 @@ template <size_t length> void test() {
     print_array("Input", values);
     sort(values, permutations);
     print_array("Result", values);
+
+    float last_value = values[0];
+    for (auto it = values.begin() + 1; it != values.end(); it++) {
+        if (*it < last_value)
+            std::cerr << "ERROR : values[" << it - values.begin() << "] = " << *it << " < values[" << (it - values.begin()) - 1 << "] = " << last_value << std::endl;
+        last_value = *it;
+    }
 }
 
 
@@ -89,9 +96,11 @@ int main() {
     if constexpr (BENCHMARK) {
         benchmark<16>();
         benchmark<32>();
+        benchmark<64>();
     } else {
         test<16>();
         test<32>();
+        test<64>();
     }
     return 0;
 }

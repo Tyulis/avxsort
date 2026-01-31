@@ -52,18 +52,7 @@ namespace avxsort::avx2 {
     };
 
     enum class QuadLayout {
-        any2,    // pair1.left  :  0  2  4  6  8 10 12 14
-                 // pair1.right :  1  3  5  7  9 11 13 15
-                 // pair2.left  : 16 18 20 22 24 26 28 30
-                 // pair2.right : 17 19 21 23 25 27 29 31
-        merge32, // pair1.left  :  0  1  2  3  4  5  6  7
-                 // pair1.right :  8  9 10 11 12 13 14 15
-                 // pair2.left  : 31 30 29 28 27 26 25 24
-                 // pair2.right : 23 22 21 20 19 18 17 16
-        direct,  // pair1.left  :  0  1  2  3  4  5  6  7
-                 // pair1.right :  8  9 10 11 12 13 14 15
-                 // pair2.left  : 16 17 18 19 20 21 22 23
-                 // pair2.right : 24 25 26 27 28 29 30 31
+        any2, merge32, direct, reverse,
     };
 
     template <QuadLayout layout> struct pair_layouts;
@@ -81,6 +70,32 @@ namespace avxsort::avx2 {
     template<> struct pair_layouts<QuadLayout::direct> {
         constexpr static PairLayout pair1 = PairLayout::direct;
         constexpr static PairLayout pair2 = PairLayout::direct;
+    };
+
+    template<> struct pair_layouts<QuadLayout::reverse> {
+        constexpr static PairLayout pair1 = PairLayout::reverse;
+        constexpr static PairLayout pair2 = PairLayout::reverse;
+    };
+
+    enum class OctoLayout {
+        any2, merge64, direct,
+    };
+
+    template <OctoLayout layout> struct quad_layouts;
+
+    template<> struct quad_layouts<OctoLayout::any2> {
+        constexpr static QuadLayout quad1 = QuadLayout::any2;
+        constexpr static QuadLayout quad2 = QuadLayout::any2;
+    };
+
+    template<> struct quad_layouts<OctoLayout::merge64> {
+        constexpr static QuadLayout quad1 = QuadLayout::direct;
+        constexpr static QuadLayout quad2 = QuadLayout::reverse;
+    };
+
+    template<> struct quad_layouts<OctoLayout::direct> {
+        constexpr static QuadLayout quad1 = QuadLayout::direct;
+        constexpr static QuadLayout quad2 = QuadLayout::direct;
     };
 
     template <PairLayout layout> struct __m256_pair {
@@ -106,4 +121,16 @@ namespace avxsort::avx2 {
         }
     };
 
+    template <OctoLayout layout> struct __m256_octo {
+        using layouts = quad_layouts<layout>;
+
+        __m256_quad<layouts::quad1> quad1;
+        __m256_quad<layouts::quad2> quad2;
+
+        template <OctoLayout cast_layout>
+        explicit operator __m256_octo<cast_layout>() const {
+            using cast_quad_layouts = quad_layouts<cast_layout>;
+            return {__m256_quad<cast_quad_layouts::quad1>(quad1), __m256_quad<cast_quad_layouts::quad2>(quad2)};
+        }
+    };
 }

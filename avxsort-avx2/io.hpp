@@ -39,4 +39,29 @@ namespace avxsort::avx2 {
         _mm256_storeu_ps(values.data() + 16, output.pair2.left);
         _mm256_storeu_ps(values.data() + 24, output.pair2.right);
     }
+
+    // Load the values in the array and transition them to level0 layout
+    inline __m256_octo<OctoLayout::any2> load_array(const std::array<float, 64>& values, const AVXSortPermutations& permutations) {
+        // Load as direct layout, then transition to the first block's input layout (any2)
+        __m256_octo<OctoLayout::direct> input = {
+            {{_mm256_loadu_ps(values.data()),      _mm256_loadu_ps(values.data() +  8)},
+             {_mm256_loadu_ps(values.data() + 16), _mm256_loadu_ps(values.data() + 24)}},
+            {{_mm256_loadu_ps(values.data() + 32), _mm256_loadu_ps(values.data() + 40)},
+             {_mm256_loadu_ps(values.data() + 48), _mm256_loadu_ps(values.data() + 56)}},
+        };
+        return transition<OctoLayout::any2>(input, permutations);
+    }
+
+    inline void store_array(std::array<float, 64>& values, __m256_octo<OctoLayout::any2> result, const AVXSortPermutations& permutations) {
+        // The results are in any2 layout, convert them back to direct and store
+        __m256_octo<OctoLayout::direct> output = transition<OctoLayout::direct> (result, permutations);
+        _mm256_storeu_ps(values.data(),      output.quad1.pair1.left);
+        _mm256_storeu_ps(values.data() + 8,  output.quad1.pair1.right);
+        _mm256_storeu_ps(values.data() + 16, output.quad1.pair2.left);
+        _mm256_storeu_ps(values.data() + 24, output.quad1.pair2.right);
+        _mm256_storeu_ps(values.data() + 32, output.quad2.pair1.left);
+        _mm256_storeu_ps(values.data() + 40, output.quad2.pair1.right);
+        _mm256_storeu_ps(values.data() + 48, output.quad2.pair2.left);
+        _mm256_storeu_ps(values.data() + 56, output.quad2.pair2.right);
+    }
 }
