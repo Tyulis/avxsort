@@ -1,36 +1,8 @@
 #pragma once
 
-#include <array>
-#include <cstdint>
 #include <immintrin.h>
 
 namespace avxsort::avx2 {
-    struct AVXSortPermutations {
-    public:
-        inline AVXSortPermutations() :
-        comp16_to_any2        (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_comp16_to_any2.data()))),
-        any2_to_comp16        (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_any2_to_comp16.data()))),
-        any2_to_reverse_comp16(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_any2_to_reverse_comp16.data()))),
-        reverse_2             (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_2.data()))),
-        reverse_4             (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_4.data()))),
-        reverse_8             (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_8.data()))) {}
-
-        __m256i comp16_to_any2;
-        __m256i any2_to_comp16;
-        __m256i any2_to_reverse_comp16;
-        __m256i reverse_2;
-        __m256i reverse_4;
-        __m256i reverse_8;
-
-    private:
-        alignas(16) constexpr static std::array<uint32_t, 8> template_comp16_to_any2         = {0, 2, 4, 6, 1, 3, 5, 7};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_any2_to_comp16         = {0, 4, 1, 5, 2, 6, 3, 7};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_any2_to_reverse_comp16 = {7, 3, 6, 2, 5, 1, 4, 0};  // Apply any2_to_comp16, then reverse
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_2              = {1, 0, 3, 2, 5, 4, 7, 6};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_4              = {3, 2, 1, 0, 7, 6, 5, 4};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_8              = {7, 6, 5, 4, 3, 2, 1, 0};
-    };
-
     // Layouts for length 16 :
     enum class PairLayout {
         any2,     // left  :  0  2  4  6  8 10 12 14  Same for merge and comp

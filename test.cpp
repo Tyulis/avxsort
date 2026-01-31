@@ -44,10 +44,9 @@ std::vector<std::array<float, length>> generate_dataset() {
 
 template <size_t length> void test() {
     std::array<float, length> values = generate_array<length>();
-    AVXSortPermutations permutations;
 
     print_array("Input", values);
-    sort(values, permutations);
+    sort(values);
     print_array("Result", values);
 
     float last_value = values[0];
@@ -62,9 +61,8 @@ template <size_t length> void test() {
 template <size_t length> void benchmark_avx(std::vector<std::array<float, length>> dataset) {
     std::clock_t start = std::clock();
 
-    AVXSortPermutations permutations;
     for (std::array<float, length>& values : dataset)
-        sort(values, permutations);
+        sort(values);
 
     std::clock_t end = std::clock();
     std::random_device device;
