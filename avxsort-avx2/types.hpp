@@ -8,55 +8,102 @@ namespace avxsort::avx2 {
     struct AVXSortPermutations {
     public:
         inline AVXSortPermutations() :
-        comp16_to_any2 (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_comp16_to_any2.data()))),
-        any2_to_comp16 (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_any2_to_comp16.data()))),
-        any2_to_merge16(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_any2_to_merge16.data()))),
-        reverse_2      (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_2.data()))),
-        reverse_4      (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_4.data()))),
-        reverse_8      (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_8.data()))) {}
+        comp16_to_any2        (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_comp16_to_any2.data()))),
+        any2_to_comp16        (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_any2_to_comp16.data()))),
+        any2_to_reverse_comp16(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_any2_to_reverse_comp16.data()))),
+        reverse_2             (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_2.data()))),
+        reverse_4             (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_4.data()))),
+        reverse_8             (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_8.data()))) {}
 
         __m256i comp16_to_any2;
         __m256i any2_to_comp16;
-        __m256i any2_to_merge16;
+        __m256i any2_to_reverse_comp16;
         __m256i reverse_2;
         __m256i reverse_4;
         __m256i reverse_8;
 
     private:
-        alignas(16) constexpr static std::array<uint32_t, 8> template_comp16_to_any2  = {0, 2, 4, 6, 1, 3, 5, 7};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_any2_to_comp16  = {0, 4, 1, 5, 2, 6, 3, 7};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_any2_to_merge16 = {7, 3, 6, 2, 5, 1, 4, 0};  // Apply any2_to_comp16, then reverse
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_2       = {1, 0, 3, 2, 5, 4, 7, 6};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_4       = {3, 2, 1, 0, 7, 6, 5, 4};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_8       = {7, 6, 5, 4, 3, 2, 1, 0};
+        alignas(16) constexpr static std::array<uint32_t, 8> template_comp16_to_any2         = {0, 2, 4, 6, 1, 3, 5, 7};
+        alignas(16) constexpr static std::array<uint32_t, 8> template_any2_to_comp16         = {0, 4, 1, 5, 2, 6, 3, 7};
+        alignas(16) constexpr static std::array<uint32_t, 8> template_any2_to_reverse_comp16 = {7, 3, 6, 2, 5, 1, 4, 0};  // Apply any2_to_comp16, then reverse
+        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_2              = {1, 0, 3, 2, 5, 4, 7, 6};
+        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_4              = {3, 2, 1, 0, 7, 6, 5, 4};
+        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_8              = {7, 6, 5, 4, 3, 2, 1, 0};
     };
 
     // Layouts for length 16 :
-    enum class Layout {
-        any2,    // left  :  0  2  4  6  8 10 12 14  Same for merge and comp
-                 // right :  1  3  5  7  9 11 13 15
-        merge4,  // left  :  0  1  4  5  8  9 12 13
-                 // right :  3  2  7  6 11 10 15 14
-        merge8,  // left  :  0  1  2  3  8  9 10 11
-                 // right :  7  6  5  4 15 14 13 12
-        merge16, // left  :  0  1  2  3  4  5  6  7
-                 // right : 15 14 13 12 11 10  9  8
-        comp4,   // left  :  0  1  4  5  8  9 12 13
-                 // right :  2  3  6  7 10 11 14 15
-        comp8,   // left  :  0  1  2  3  8  9 10 11
-                 // right :  4  5  6  7 12 13 14 15
-        comp16,  // left  :  0  1  2  3  4  5  6  7  Input-output format
-                 // right :  8  9 10 11 12 13 14 15
+    enum class PairLayout {
+        any2,     // left  :  0  2  4  6  8 10 12 14  Same for merge and comp
+                  // right :  1  3  5  7  9 11 13 15
+        merge4,   // left  :  0  1  4  5  8  9 12 13
+                  // right :  3  2  7  6 11 10 15 14
+        merge8,   // left  :  0  1  2  3  8  9 10 11
+                  // right :  7  6  5  4 15 14 13 12
+        merge16,  // left  :  0  1  2  3  4  5  6  7
+                  // right : 15 14 13 12 11 10  9  8
+        comp4,    // left  :  0  1  4  5  8  9 12 13
+                  // right :  2  3  6  7 10 11 14 15
+        comp8,    // left  :  0  1  2  3  8  9 10 11
+                  // right :  4  5  6  7 12 13 14 15
+        direct,   // left  :  0  1  2  3  4  5  6  7  Input-output format
+                  // right :  8  9 10 11 12 13 14 15
+        reverse,  // left  : 15 14 13 12 11 10  9  8  Reverse of `direct`
+                  // right :  7  6  5  4  3  2  1  0
     };
 
-    template <Layout layout> struct __m256_pair {
+    enum class QuadLayout {
+        any2,    // pair1.left  :  0  2  4  6  8 10 12 14
+                 // pair1.right :  1  3  5  7  9 11 13 15
+                 // pair2.left  : 16 18 20 22 24 26 28 30
+                 // pair2.right : 17 19 21 23 25 27 29 31
+        merge32, // pair1.left  :  0  1  2  3  4  5  6  7
+                 // pair1.right :  8  9 10 11 12 13 14 15
+                 // pair2.left  : 31 30 29 28 27 26 25 24
+                 // pair2.right : 23 22 21 20 19 18 17 16
+        direct,  // pair1.left  :  0  1  2  3  4  5  6  7
+                 // pair1.right :  8  9 10 11 12 13 14 15
+                 // pair2.left  : 16 17 18 19 20 21 22 23
+                 // pair2.right : 24 25 26 27 28 29 30 31
+    };
+
+    template <QuadLayout layout> struct pair_layouts;
+
+    template<> struct pair_layouts<QuadLayout::any2> {
+        constexpr static PairLayout pair1 = PairLayout::any2;
+        constexpr static PairLayout pair2 = PairLayout::any2;
+    };
+
+    template<> struct pair_layouts<QuadLayout::merge32> {
+        constexpr static PairLayout pair1 = PairLayout::direct;
+        constexpr static PairLayout pair2 = PairLayout::reverse;
+    };
+
+    template<> struct pair_layouts<QuadLayout::direct> {
+        constexpr static PairLayout pair1 = PairLayout::direct;
+        constexpr static PairLayout pair2 = PairLayout::direct;
+    };
+
+    template <PairLayout layout> struct __m256_pair {
         __m256 left;
         __m256 right;
+
+        template <PairLayout cast_layout>
+        explicit operator __m256_pair<cast_layout>() const {
+            return {left, right};
+        }
     };
 
-    template <Layout layout> struct __m256_quad {
-        __m256_pair<layout> pair1;
-        __m256_pair<layout> pair2;
+    template <QuadLayout layout> struct __m256_quad {
+        using layouts = pair_layouts<layout>;
+
+        __m256_pair<layouts::pair1> pair1;
+        __m256_pair<layouts::pair2> pair2;
+
+        template <QuadLayout cast_layout>
+        explicit operator __m256_quad<cast_layout>() const {
+            using cast_pair_layouts = pair_layouts<cast_layout>;
+            return {__m256_pair<cast_pair_layouts::pair1>(pair1), __m256_pair<cast_pair_layouts::pair2>(pair2)};
+        }
     };
 
 }

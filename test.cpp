@@ -7,41 +7,43 @@
 
 using namespace avxsort::avx2;
 constexpr static bool DEBUG = false;
+constexpr static bool BENCHMARK = true;
+constexpr static size_t DATASET_SIZE = 1000000;
 
-inline void print_array(const std::string& title, const std::array<float, 16>& values) {
+template <size_t length>
+inline void print_array(const std::string& title, const std::array<float, length>& values) {
     std::cout << title << ":\t[";
     for (float val : values)
         std::cout << val << " ";
     std::cout << "]" << std::endl;
 }
 
-std::array<float, 16> generate_array() {
-    std::array<float, 16> values;
+template <size_t length>
+std::array<float, length> generate_array() {
+    std::array<float, length> values;
     if constexpr (DEBUG) {
-        for (unsigned index = 0; index < 16; index++)
+        for (unsigned index = 0; index < length; index++)
             values[index] = static_cast<float> (index);
     } else {
         std::random_device device;  // Will be used to obtain a seed for the random number engine
         std::mt19937 generator(device()); // Standard mersenne_twister_engine seeded with rd()
         std::uniform_real_distribution<float> distribution(-10.0, 10.0);
-        for (unsigned index = 0; index < 16; index++)
+        for (unsigned index = 0; index < length; index++)
             values[index] = distribution(generator);
     }
     return values;
 }
 
-constexpr static size_t dataset_size = 1000000;
-std::vector<std::array<float, 16>> generate_dataset() {
-    std::vector<std::array<float, 16>> dataset(dataset_size);
+template <size_t length, size_t dataset_size>
+std::vector<std::array<float, length>> generate_dataset() {
+    std::vector<std::array<float, length>> dataset(dataset_size);
     for (size_t row = 0; row < dataset_size; row++)
-        dataset[row] = generate_array();
+        dataset[row] = generate_array<length> ();
     return dataset;
 }
 
-constexpr static bool benchmark = true;
-
-void test() {
-    std::array<float, 16> values = generate_array();
+template <size_t length> void test() {
+    std::array<float, length> values = generate_array<length>();
     AVXSortPermutations permutations;
 
     print_array("Input", values);
@@ -49,41 +51,47 @@ void test() {
     print_array("Result", values);
 }
 
-void benchmark_avx() {
-    std::vector<std::array<float, 16>> dataset = generate_dataset();
+
+template <size_t length> void benchmark_avx(std::vector<std::array<float, length>> dataset) {
     std::clock_t start = std::clock();
 
     AVXSortPermutations permutations;
-    for (std::array<float, 16>& values : dataset)
+    for (std::array<float, length>& values : dataset)
         sort(values, permutations);
 
     std::clock_t end = std::clock();
     std::random_device device;
-    print_array("Sample", dataset[device() % dataset_size]);
+    print_array("Sample", dataset[device() % DATASET_SIZE]);
 
-    std::cout << "AVX CPU time : " << static_cast<double>(end - start) / CLOCKS_PER_SEC << std::endl;
+    std::cout << "AVX CPU time, length " << length << " : " << static_cast<double>(end - start) / CLOCKS_PER_SEC << std::endl;
 }
 
-void benchmark_std() {
-    std::vector<std::array<float, 16>> dataset = generate_dataset();
+template <size_t length> void benchmark_std(std::vector<std::array<float, length>> dataset) {
     std::clock_t start = std::clock();
 
-    for (std::array<float, 16>& values : dataset)
+    for (std::array<float, length>& values : dataset)
         std::sort(values.begin(), values.end());
 
     std::clock_t end = std::clock();
     std::random_device device;
-    print_array("Sample", dataset[device() % dataset_size]);
+    print_array("Sample", dataset[device() % DATASET_SIZE]);
 
-    std::cout << "STD CPU time : " << static_cast<double>(end - start) / CLOCKS_PER_SEC << std::endl;
+    std::cout << "STD CPU time, length " << length << " : " << static_cast<double>(end - start) / CLOCKS_PER_SEC << std::endl;
+}
+
+template <size_t length> void benchmark() {
+    std::vector<std::array<float, length>> dataset = generate_dataset<length, DATASET_SIZE>();
+    benchmark_avx<length>(dataset);
+    benchmark_std<length>(dataset);
 }
 
 int main() {
-    if constexpr (benchmark) {
-        benchmark_avx();
-        benchmark_std();
+    if constexpr (BENCHMARK) {
+        benchmark<16>();
+        benchmark<32>();
     } else {
-        test();
+        test<16>();
+        test<32>();
     }
     return 0;
 }
