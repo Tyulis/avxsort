@@ -3,7 +3,9 @@
 #include <iostream>
 #include <algorithm>
 
-#include "avxsort.hpp"
+#include "avxsort-avx2/sort.hpp"
+
+using namespace avxsort::avx2;
 
 inline void print_array(const std::string& title, const std::array<float, 16>& values) {
     std::cout << title << ":\t[";
@@ -28,17 +30,6 @@ inline void print_intermediate_level0(const std::string& title, __m256 left, __m
         _mm256_storeu_ps(values.data() + 8, right);
         print_array(title, values);
     }
-}
-
-
-void avxsort(std::array<float, 16>& values, const AVXSortPermutations& permutations) {
-    // Everything here is in any2 layout
-    const auto [input_left,   input_right]   = load_array(values, permutations);                  print_intermediate("Load",     input_left,   input_right,   permutations);
-    const auto [block2_left,  block2_right]  = block2 (input_left,  input_right);                 print_intermediate("Block 2",  block2_left,  block2_right,  permutations);
-    const auto [block4_left,  block4_right]  = block4 (block2_left, block2_right, permutations);  print_intermediate("Block 4",  block4_left,  block4_right,  permutations);
-    const auto [block8_left,  block8_right]  = block8 (block4_left, block4_right, permutations);  print_intermediate("Block 8",  block8_left,  block8_right,  permutations);
-    const auto [block16_left, block16_right] = block16(block8_left, block8_right, permutations);  print_intermediate("Block 16", block16_left, block16_right, permutations);
-    store_array(values, block16_left, block16_right, permutations);
 }
 
 std::array<float, 16> generate_array() {
@@ -71,7 +62,7 @@ void test() {
     AVXSortPermutations permutations;
 
     print_array("Input", values);
-    avxsort(values, permutations);
+    sort(values, permutations);
     print_array("Result", values);
 }
 
@@ -81,7 +72,7 @@ void benchmark_avx() {
 
     AVXSortPermutations permutations;
     for (std::array<float, 16>& values : dataset)
-        avxsort(values, permutations);
+        sort(values, permutations);
 
     std::clock_t end = std::clock();
     std::random_device device;

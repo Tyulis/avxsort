@@ -1,3 +1,5 @@
 *.s
 a.out
 *.o
+build/
+.cache/
