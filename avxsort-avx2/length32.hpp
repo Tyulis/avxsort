@@ -2,7 +2,7 @@
 
 #include "types.hpp"
 #include "compare.hpp"
-#include "avx2-length16.hpp"
+#include "length16.hpp"
 
 namespace avxsort::avx2 {
     inline __m256_pair<PairLayout::any2> comp16(__m256_pair<PairLayout::reverse> reverse_input) {

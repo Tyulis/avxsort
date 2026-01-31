@@ -1,6 +1,6 @@
-#include "avx2-length16.hpp"
-#include "avx2-length32.hpp"
-#include "avx2-length64.hpp"
+#include "length16.hpp"
+#include "length32.hpp"
+#include "length64.hpp"
 
 namespace avxsort::avx2 {
     void sort(std::array<float, 16>& values) {

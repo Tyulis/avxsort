@@ -4,8 +4,8 @@
 #include <algorithm>
 
 #include "avxsort-avx2/sort.hpp"
+#include "avxsort-sse/sort.hpp"
 
-using namespace avxsort::avx2;
 constexpr static bool DEBUG = false;
 constexpr static bool BENCHMARK = true;
 constexpr static size_t DATASET_SIZE = 1000000;
@@ -46,7 +46,12 @@ template <size_t length> void test() {
     std::array<float, length> values = generate_array<length>();
 
     print_array("Input", values);
-    sort(values);
+
+    if constexpr (length <= 8)
+        avxsort::sse::sort(values);
+    else
+        avxsort::avx2::sort(values);
+
     print_array("Result", values);
 
     float last_value = values[0];
@@ -57,12 +62,24 @@ template <size_t length> void test() {
     }
 }
 
+template <size_t length> void benchmark_sse(std::vector<std::array<float, length>> dataset) {
+    std::clock_t start = std::clock();
+
+    for (std::array<float, length>& values : dataset)
+        avxsort::sse::sort(values);
+
+    std::clock_t end = std::clock();
+    std::random_device device;
+    print_array("Sample", dataset[device() % DATASET_SIZE]);
+
+    std::cout << "SSE CPU time, length " << length << " : " << static_cast<double>(end - start) / CLOCKS_PER_SEC << std::endl;
+}
 
 template <size_t length> void benchmark_avx(std::vector<std::array<float, length>> dataset) {
     std::clock_t start = std::clock();
 
     for (std::array<float, length>& values : dataset)
-        sort(values);
+        avxsort::avx2::sort(values);
 
     std::clock_t end = std::clock();
     std::random_device device;
@@ -86,16 +103,22 @@ template <size_t length> void benchmark_std(std::vector<std::array<float, length
 
 template <size_t length> void benchmark() {
     std::vector<std::array<float, length>> dataset = generate_dataset<length, DATASET_SIZE>();
-    benchmark_avx<length>(dataset);
+    if constexpr (length <= 8)
+        benchmark_sse<length>(dataset);
+    else
+        benchmark_avx<length>(dataset);
+
     benchmark_std<length>(dataset);
 }
 
 int main() {
     if constexpr (BENCHMARK) {
+        benchmark<8>();
         benchmark<16>();
         benchmark<32>();
         benchmark<64>();
     } else {
+        test<8>();
         test<16>();
         test<32>();
         test<64>();

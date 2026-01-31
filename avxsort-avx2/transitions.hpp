@@ -39,12 +39,6 @@ namespace avxsort::avx2 {
         __m256 reversed_left  = _mm256_permute_ps(swapped_left,  0b00011011);                       // 15 14 13 12 11 10  9  8
         __m256 reversed_right = _mm256_permute_ps(swapped_right, 0b00011011);                       //  7  6  5  4  3  2  1  0
         return {reversed_left, reversed_right};
-
-        // __m256 swapped_left   = _mm256_permute2f128_ps(left, right, 0b00110001);                        //  8 10 12 14  9 11 13 15
-        // __m256 swapped_right  = _mm256_permute2f128_ps(left, right, 0b00100000);                        //  0  2  4  6  1  3  5  7
-        // __m256 permuted_left  = _mm256_permutevar8x32_ps(swapped_left,  permutations.any2_to_reverse);  // 15 14 13 12 11 10  9  8
-        // __m256 permuted_right = _mm256_permutevar8x32_ps(swapped_right, permutations.any2_to_reverse);  //  7  6  5  4  3  2  1  0
-        // return {permuted_left, permuted_right};
     }
 
     template<> inline __m256_pair<PairLayout::direct> transition(__m256_pair<PairLayout::reverse> data) {

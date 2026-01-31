@@ -2,7 +2,7 @@
 
 #include "types.hpp"
 #include "compare.hpp"
-#include "avx2-length32.hpp"
+#include "length32.hpp"
 
 namespace avxsort::avx2 {
     inline __m256_quad<QuadLayout::any2> comp32(__m256_quad<QuadLayout::reverse> reverse_input) {
