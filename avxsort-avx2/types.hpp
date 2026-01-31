@@ -31,26 +31,32 @@ namespace avxsort::avx2 {
         alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_8       = {7, 6, 5, 4, 3, 2, 1, 0};
     };
 
-    struct __m256_pair {
+    // Layouts for length 16 :
+    enum class Layout {
+        any2,    // left  :  0  2  4  6  8 10 12 14  Same for merge and comp
+                 // right :  1  3  5  7  9 11 13 15
+        merge4,  // left  :  0  1  4  5  8  9 12 13
+                 // right :  3  2  7  6 11 10 15 14
+        merge8,  // left  :  0  1  2  3  8  9 10 11
+                 // right :  7  6  5  4 15 14 13 12
+        merge16, // left  :  0  1  2  3  4  5  6  7
+                 // right : 15 14 13 12 11 10  9  8
+        comp4,   // left  :  0  1  4  5  8  9 12 13
+                 // right :  2  3  6  7 10 11 14 15
+        comp8,   // left  :  0  1  2  3  8  9 10 11
+                 // right :  4  5  6  7 12 13 14 15
+        comp16,  // left  :  0  1  2  3  4  5  6  7  Input-output format
+                 // right :  8  9 10 11 12 13 14 15
+    };
+
+    template <Layout layout> struct __m256_pair {
         __m256 left;
         __m256 right;
     };
 
-    // Layouts for length 16 :
-    enum class Layout {
-        any2,    // left  :  0  2  4  6  8 10 12 14  Same for merge and comp
-        // right :  1  3  5  7  9 11 13 15
-        merge4,  // left  :  0  1  4  5  8  9 12 13
-        // right :  3  2  7  6 11 10 15 14
-        merge8,  // left  :  0  1  2  3  8  9 10 11
-        // right :  7  6  5  4 15 14 13 12
-        merge16, // left  :  0  1  2  3  4  5  6  7
-        // right : 15 14 13 12 11 10  9  8
-        comp4,   // left  :  0  1  4  5  8  9 12 13
-        // right :  2  3  6  7 10 11 14 15
-        comp8,   // left  :  0  1  2  3  8  9 10 11
-        // right :  4  5  6  7 12 13 14 15
-        comp16,  // left  :  0  1  2  3  4  5  6  7  Input-output format
-        // right :  8  9 10 11 12 13 14 15
+    template <Layout layout> struct __m256_quad {
+        __m256_pair<layout> pair1;
+        __m256_pair<layout> pair2;
     };
+
 }
