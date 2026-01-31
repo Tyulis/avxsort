@@ -1,6 +1,7 @@
 #pragma once
 
-#include "avx2-length16.hpp"
+#include <array>
+#include "types.hpp"
 
 namespace avxsort::avx2 {
     void sort(std::array<float, 16>& values, const AVXSortPermutations& permutations);

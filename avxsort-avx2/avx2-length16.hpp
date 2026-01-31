@@ -1,60 +1,12 @@
 # pragma once
 
 #include <array>
-#include <cstdint>
 #include <immintrin.h>
+
+#include "types.hpp"
 
 // Pre-load the permutations
 namespace avxsort::avx2 {
-    struct AVXSortPermutations {
-    public:
-        inline AVXSortPermutations() :
-        comp16_to_any2 (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_comp16_to_any2.data()))),
-        any2_to_comp16 (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_any2_to_comp16.data()))),
-        any2_to_merge16(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_any2_to_merge16.data()))),
-        reverse_2      (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_2.data()))),
-        reverse_4      (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_4.data()))),
-        reverse_8      (_mm256_loadu_si256(reinterpret_cast<const __m256i*>(template_reverse_8.data()))) {}
-
-        __m256i comp16_to_any2;
-        __m256i any2_to_comp16;
-        __m256i any2_to_merge16;
-        __m256i reverse_2;
-        __m256i reverse_4;
-        __m256i reverse_8;
-
-    private:
-        alignas(16) constexpr static std::array<uint32_t, 8> template_comp16_to_any2  = {0, 2, 4, 6, 1, 3, 5, 7};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_any2_to_comp16  = {0, 4, 1, 5, 2, 6, 3, 7};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_any2_to_merge16 = {7, 3, 6, 2, 5, 1, 4, 0};  // Apply any2_to_comp16, then reverse
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_2       = {1, 0, 3, 2, 5, 4, 7, 6};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_4       = {3, 2, 1, 0, 7, 6, 5, 4};
-        alignas(16) constexpr static std::array<uint32_t, 8> template_reverse_8       = {7, 6, 5, 4, 3, 2, 1, 0};
-    };
-
-    struct __m256_pair {
-        __m256 left;
-        __m256 right;
-    };
-
-    // Layouts for length 16 :
-    enum class Layout {
-        any2,    // left  :  0  2  4  6  8 10 12 14  Same for merge and comp
-                // right :  1  3  5  7  9 11 13 15
-        merge4,  // left  :  0  1  4  5  8  9 12 13
-                // right :  3  2  7  6 11 10 15 14
-        merge8,  // left  :  0  1  2  3  8  9 10 11
-                // right :  7  6  5  4 15 14 13 12
-        merge16, // left  :  0  1  2  3  4  5  6  7
-                // right : 15 14 13 12 11 10  9  8
-        comp4,   // left  :  0  1  4  5  8  9 12 13
-                // right :  2  3  6  7 10 11 14 15
-        comp8,   // left  :  0  1  2  3  8  9 10 11
-                // right :  4  5  6  7 12 13 14 15
-        comp16,  // left  :  0  1  2  3  4  5  6  7  Input-output format
-                // right :  8  9 10 11 12 13 14 15
-    };
-
     template <Layout from, Layout to> __m256_pair transition(__m256 left, __m256 right, const AVXSortPermutations& permutations);
 
     template<> inline __m256_pair transition<Layout::comp16, Layout::any2> (__m256 left, __m256 right, const AVXSortPermutations& permutations) {
@@ -205,5 +157,20 @@ namespace avxsort::avx2 {
         const auto [output_left, output_right] = transition<Layout::any2, Layout::comp16> (left, right, permutations);
         _mm256_storeu_ps(values.data(),     output_left);
         _mm256_storeu_ps(values.data() + 8, output_right);
+    }
+
+    inline __m256_pair sort_16(__m256 input_left, __m256 input_right, const AVXSortPermutations& permutations) {
+        // Everything here is in any2 layout
+        const auto [block2_left,  block2_right]  = block2 (input_left,  input_right);
+        const auto [block4_left,  block4_right]  = block4 (block2_left, block2_right, permutations);
+        const auto [block8_left,  block8_right]  = block8 (block4_left, block4_right, permutations);
+        const auto [block16_left, block16_right] = block16(block8_left, block8_right, permutations);
+        return {block16_left, block16_right};
+    }
+
+    inline void sort_16(std::array<float, 16>& values, const AVXSortPermutations& permutations) {
+        const auto [input_left,  input_right]  = load_array(values, permutations);
+        const auto [output_left, output_right] = sort_16(input_left, input_right, permutations);
+        store_array(values, output_left, output_right, permutations);
     }
 }

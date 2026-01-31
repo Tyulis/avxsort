@@ -6,30 +6,13 @@
 #include "avxsort-avx2/sort.hpp"
 
 using namespace avxsort::avx2;
+constexpr static bool DEBUG = false;
 
 inline void print_array(const std::string& title, const std::array<float, 16>& values) {
     std::cout << title << ":\t[";
     for (float val : values)
         std::cout << val << " ";
     std::cout << "]" << std::endl;
-}
-
-constexpr static bool DEBUG = false;
-inline void print_intermediate(const std::string& title, __m256 left, __m256 right, const AVXSortPermutations& permutations) {
-    if constexpr (DEBUG) {
-        std::array<float, 16> values;
-        store_array(values, left, right, permutations);
-        print_array(title, values);
-    }
-}
-
-inline void print_intermediate_level0(const std::string& title, __m256 left, __m256 right, const AVXSortPermutations&) {
-    if constexpr (DEBUG) {
-        std::array<float, 16> values;
-        _mm256_storeu_ps(values.data(),     left);
-        _mm256_storeu_ps(values.data() + 8, right);
-        print_array(title, values);
-    }
 }
 
 std::array<float, 16> generate_array() {
