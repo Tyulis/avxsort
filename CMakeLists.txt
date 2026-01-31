@@ -3,7 +3,7 @@ project(avxsort-benchmark VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
-set(CMAKE_CXX_FLAGS "-O3 -msse -mavx -mavx2 -Wall -Wextra -Werror=switch -Werror=implicit-fallthrough -DWITH_COMMENT_TRACE")
+set(CMAKE_CXX_FLAGS "-Ofast -msse -mavx -mavx2 -Wall -Wextra -Werror")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)  # For clangd
 
 if (NOT CMAKE_BUILD_TYPE)
